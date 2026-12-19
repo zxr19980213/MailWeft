@@ -322,6 +322,12 @@ def poll_due_accounts() -> None:
     except Exception:
         logger.exception("memory scheduling failed")
 
+    try:
+        from app.ai.morning import schedule as schedule_morning
+        schedule_morning()
+    except Exception:
+        logger.exception("morning scheduling failed")
+
     if _brief_enabled_and_due():
         # AI 摘要（§18.6）：start_daily_brief 内盖章+置运行标志防 60s tick 重复触发
         start_daily_brief("scheduler")

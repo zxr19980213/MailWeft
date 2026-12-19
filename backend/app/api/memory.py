@@ -16,7 +16,7 @@ from app.security import vault_status
 router = APIRouter(prefix="/api/memory", tags=["memory"])
 
 
-def account(aid):
+def account(aid: int):
     if not get_conn().execute("SELECT 1 FROM accounts WHERE id=?", (aid,)).fetchone():
         raise HTTPException(404, "邮箱账号不存在")
 

@@ -52,6 +52,7 @@ from app.core import batch_ops, idle_exit, jobs, pipeline, update_apply  # noqa:
 from app.db.database import cleanup_orphans, cleanup_retention, run_migrations
 from app.scheduler import MailScheduler
 from app.security import VaultError
+from app.ai.studio import StudioError
 
 scheduler = MailScheduler()
 
@@ -150,7 +151,9 @@ async def _api_http_exception_handler(request: Request, exc: StarletteHTTPExcept
 @app.exception_handler(RequestValidationError)
 async def _api_validation_exception_handler(request: Request, exc: RequestValidationError):
     if not request.url.path.startswith("/api/ext/"):
-        return JSONResponse({"detail": exc.errors()}, status_code=422)
+        # Validation contexts can contain non-serializable exceptions or secrets.
+        errors = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
+        return JSONResponse({"detail": errors}, status_code=422)
     message = "；".join(
         f"{'.'.join(str(loc) for loc in e['loc'][1:]) or 'body'}: {e['msg']}"
         for e in exc.errors()[:5]
@@ -179,6 +182,11 @@ _LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "::1"}
 
 def _is_local_host(hostname: str) -> bool:
     return (hostname or "").strip("[]").lower() in _LOCAL_HOSTNAMES
+
+
+@app.exception_handler(StudioError)
+async def studio_error(request: Request, exc: StudioError):
+    return JSONResponse({"detail": str(exc)}, status_code=400)
 
 
 @app.exception_handler(VaultError)

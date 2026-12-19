@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 
 from app.ai import tasks
 from app.ai.categories import AUTO_ARCHIVE_CATEGORIES
-from app.core import folders, imap_client, jobs, mailbox
+from app.core import folders, imap_client, jobs, mailbox, smart_rules
 from app.core.mail_html import markdown_to_email_html
 from app.core.sync import add_notification
 from app.db.database import get_conn, get_setting
@@ -141,11 +141,12 @@ def process_new_emails(account: dict, email_ids: list[int]) -> None:
     placeholders = ",".join("?" for _ in email_ids)
     rows = conn.execute(
         f"SELECT id, folder, subject, sender_name, sender_email, body_text, body_html"
-        f" FROM emails WHERE id IN ({placeholders})",
-        email_ids,
+        f" FROM emails WHERE account_id=? AND corrected_at IS NULL AND id IN ({placeholders})",
+        (account_id, *email_ids),
     ).fetchall()
 
     lists = get_sender_lists()
+    rules = smart_rules.enabled(account_id)
     whitelisted = 0
     blacklisted = 0
     to_classify: list[dict] = []
@@ -158,6 +159,8 @@ def process_new_emails(account: dict, email_ids: list[int]) -> None:
             conn.execute("UPDATE emails SET archived_local = 1 WHERE id = ?", (row["id"],))
             conn.commit()
             blacklisted += 1
+            continue
+        if smart_rules.match_new(account_id, row, rules):
             continue
         to_classify.append({
             "id": row["id"],

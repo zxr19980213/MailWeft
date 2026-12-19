@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheck, Ban, BarChart3, BookUser, Bot, Check, ChevronLeft, Copy, Eye, EyeOff, Info, Keyboard, Loader2, Mail, MailPlus, Pencil, PenLine, Plug, Plus, RefreshCw, SlidersHorizontal, Trash2, UserCheck, UserPlus, UsersRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -1375,8 +1376,9 @@ function StylePromptEditor({ account, onClose }: { account: Account; onClose: ()
   return (
     <div className="mt-3 rounded-lg border border-violet-200 bg-violet-50/50 p-3">
       <p className="t-sm leading-relaxed text-gray-600">
-        文风提示词：AI 为该账号起草回复时作为要求遵循，内容完全由你撰写、随时可改；
-        留空保存即清除。设置后「AI 拟稿 / AI 整理生成的草稿」都会遵循。
+        在这里手写拟稿要求，留空保存可清除。也可以
+        <Link className="text-indigo-700 underline" to={'/studio?tab=style&aid=' + account.id}>从已发送邮件学习文风</Link>。
+        两份设置单独保存，拟稿时优先遵循手写要求。
       </p>
       <textarea
         className={`${inputClass} mt-2 resize-y`}

@@ -22,6 +22,8 @@ function targetFor(n: NotificationItem): string | null {
     case 'ai_draft_summary':
     case 'compose':
       return '/drafts'
+    case 'studio_morning':
+      return '/studio?tab=brief&aid=' + ref
     case 'digest':
       return '/digest'
     case 'account_error':
@@ -42,6 +44,7 @@ const NOTIFY_TYPE_GROUP: Record<string, 'new_mail' | 'ai_draft' | 'digest' | 'ac
   new_mail: 'new_mail',
   account_error: 'account_error',
   digest: 'digest',
+  studio_morning: 'digest',
   ai_draft: 'ai_draft',
   ai_draft_summary: 'ai_draft',
 }

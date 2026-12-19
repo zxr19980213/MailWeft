@@ -655,6 +655,34 @@ MIGRATIONS: list[tuple[int, str]] = [
         END;
         """,
     ),
+    (
+        31,
+        """
+        CREATE TABLE studio_rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            spec TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            hits INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(account_id,spec)
+        );
+        CREATE TABLE studio_style (
+            account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+            text TEXT NOT NULL, enabled INTEGER NOT NULL
+        );
+        CREATE TABLE studio_schedule (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL UNIQUE REFERENCES accounts(id) ON DELETE CASCADE,
+            endpoint TEXT NOT NULL, model TEXT NOT NULL, morning TEXT NOT NULL,
+            attempted TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE studio_briefs (
+            account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+            day TEXT NOT NULL, created TEXT NOT NULL, model TEXT NOT NULL, entries TEXT NOT NULL
+        );
+        CREATE INDEX studio_people ON emails(account_id,lower(sender_email),date_sort DESC);
+        """,
+    ),
 ]
 
 

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Archive, ArchiveRestore, Ban, CircleCheck, CornerUpLeft, CornerUpRight,
+  Archive, ArchiveRestore, UsersRound, Ban, CircleCheck, CornerUpLeft, CornerUpRight,
   ExternalLink, Forward, Loader2, Maximize2, Minimize2, PenLine, Sparkles, Star, Trash2, X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -183,6 +183,12 @@ export default function EmailReader({
             <button className={btn} onClick={() => onCompose('replyAll')} disabled={actionBusy}>
               <CornerUpRight className="h-3 w-3" /> 回复全部
             </button>
+            {detail.sender_email && <button className={btn}
+              onClick={() => {
+                const who = detail.sender_email.toLowerCase() === detail.account_email.toLowerCase()
+                  ? (detail.recipients[0] || '').replace(/^.*<([^>]+)>.*$/, '$1') : detail.sender_email
+                navigate('/studio?tab=profile&aid=' + detail.account_id, { state: { who } })
+              }}><UsersRound size={14}/>往来画像</button>}
             <FollowButton key={detail.id} eid={detail.id} className={btn} />
             <button className={btn} onClick={() => onCompose('forward')} disabled={actionBusy}>
               <Forward className="h-3 w-3" /> 转发

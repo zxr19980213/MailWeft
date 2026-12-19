@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Radar, FilePenLine, Inbox, Menu, Pencil, Settings, Sparkles, SquarePen, X } from 'lucide-react'
+import { BarChart3, BookOpen, Radar, PanelsTopLeft, FilePenLine, Inbox, Menu, Pencil, Settings, Sparkles, SquarePen, X } from 'lucide-react'
 import { Component, lazy, Suspense, useEffect, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAIEnabled } from '../api/useAI'
@@ -9,6 +9,7 @@ import { useCompose } from './compose/ComposeContext'
 import NotificationBell from './NotificationBell'
 import UpdateReadyBar from './UpdateReadyBar'
 
+const StudioPage = lazy(() => import('../pages/StudioPage'))
 const RadarPage = lazy(() => import('../pages/RadarPage'))
 const MemoryPage = lazy(() => import('../pages/MemoryPage'))
 const DigestPage = lazy(() => import('../pages/DigestPage'))
@@ -45,6 +46,7 @@ const iconBtnCls = (active: boolean) =>
  */
 const PAGE_TABS: Record<string, { label: string; icon: typeof Inbox }> = {
   '/drafts': { label: '草稿', icon: FilePenLine },
+  '/studio': { label: '智能工作台', icon: PanelsTopLeft },
   '/radar': { label: '跟进雷达', icon: Radar },
   '/memory': { label: '邮件记忆', icon: BookOpen },
   '/digest': { label: '每日摘要', icon: BarChart3 },
@@ -382,6 +384,7 @@ function IconTab({
 const KEEP_ALIVE_PAGES: { path: string; el: ReactNode }[] = [
   { path: '/', el: <MailPage /> },
   { path: '/drafts', el: <DraftsHubPage /> },
+  { path: '/studio', el: <StudioPage /> },
   { path: '/radar', el: <RadarPage /> },
   { path: '/memory', el: <MemoryPage /> },
   { path: '/digest', el: <DigestPage /> },
