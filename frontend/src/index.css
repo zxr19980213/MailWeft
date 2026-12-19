@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+/* 界面字号系统：挂载在 <html data-font="..."> 上，设置页可切换。
+   档位 = 字号变量 + 全局 zoom：zoom 作用在渲染结果上，可绕过浏览器
+   「最小字号」钳制（中文版 Chromium 常见默认 12px，纯 font-size 调不动），
+   且间距随比例一起缩，紧凑感真实。 */
+:root,
+[data-font="compact"] {
+  --fs-xs: 10.5px;
+  --fs-sm: 11.5px;
+  --fs-md: 12.5px;
+  --fs-lg: 14px;
+  --app-zoom: 0.85;
+}
+[data-font="standard"] {
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-lg: 15px;
+  --app-zoom: 1;
+}
+[data-font="large"] {
+  --fs-xs: 11.5px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --app-zoom: 1.12;
+}
+body > #root {
+  zoom: var(--app-zoom);
+  /* 100vh 是未缩放视口：除以 zoom 才能让应用铺满整个屏幕 */
+  height: calc(100vh / var(--app-zoom));
+}
+
+/* 局部再紧凑：导航侧栏与页眉在全局缩放之上再缩 */
+.zoom-compact {
+  zoom: 0.75;
+}
+
+/* 唯一字号入口（v0.4 门禁，见 scripts/lint-font.mjs）：应用 UI 一律用 t-*，
+   禁止 Tailwind 裸字号类与 text-[Npx]；行高随令牌走，保证跨档位行距一致。 */
+.t-xs { font-size: var(--fs-xs); line-height: 1.4; }
+.t-sm { font-size: var(--fs-sm); line-height: 1.45; }
+.t-md { font-size: var(--fs-md); line-height: 1.5; }
+.t-lg { font-size: var(--fs-lg); line-height: 1.35; }
+
+/* 拖拽分隔条时的全局状态 */
+body.dragging-col {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* ── 写信工作台：TipTap 编辑器画布 ── */
+.mail-editor .ProseMirror {
+  outline: none;
+  min-height: 100%;
+  padding: 16px 20px 40px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1f2937;
+  word-break: break-word;
+}
+.mail-editor .ProseMirror p {
+  /* 段距与发送时注入的内联样式同参（mail_html.decorate_outgoing_html），所见即所发 */
+  margin: 0 0 1em;
+}
+.mail-editor .ProseMirror h1,
+.mail-editor .ProseMirror h2,
+.mail-editor .ProseMirror h3 {
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.mail-editor .ProseMirror h1 { font-size: 1.5em; }
+.mail-editor .ProseMirror h2 { font-size: 1.3em; }
+.mail-editor .ProseMirror h3 { font-size: 1.15em; }
+.mail-editor .ProseMirror ul,
+.mail-editor .ProseMirror ol {
+  padding-left: 1.4em;
+  margin: 0.35em 0;
+}
+.mail-editor .ProseMirror ul { list-style: disc; }
+.mail-editor .ProseMirror ol { list-style: decimal; }
+.mail-editor .ProseMirror li > p { margin: 0; }
+.mail-editor .ProseMirror blockquote {
+  border-left: 3px solid #e5e7eb;
+  padding-left: 12px;
+  margin: 0.5em 0;
+  color: #6b7280;
+}
+.mail-editor .ProseMirror pre {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  overflow-x: auto;
+}
+.mail-editor .ProseMirror code {
+  background: #f3f4f6;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.92em;
+}
+.mail-editor .ProseMirror pre code {
+  background: none;
+  padding: 0;
+}
+.mail-editor .ProseMirror table {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+}
+.mail-editor .ProseMirror th,
+.mail-editor .ProseMirror td {
+  border: 1px solid #d1d5db;
+  padding: 4px 10px;
+  min-width: 3em;
+  position: relative;
+}
+.mail-editor .ProseMirror th {
+  background: #f9fafb;
+  font-weight: 600;
+}
+.mail-editor .ProseMirror img {
+  max-width: 100%;
+  border-radius: 4px;
+}
+.mail-editor .ProseMirror a {
+  color: #4f46e5;
+  text-decoration: underline;
+}
+.mail-editor .ProseMirror hr {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 1em 0;
+}
+.mail-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #9ca3af;
+  pointer-events: none;
+}
+/* 表格选中列/行的提示线 */
+.mail-editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background: #a5b4fc;
+}
+.mail-editor .ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+.mail-editor .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(99, 102, 241, 0.12);
+  pointer-events: none;
+}
+
+/* AI 写作结果预览（与编辑器内容同源的排版） */
+.mail-preview {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1f2937;
+  word-break: break-word;
+}
+.mail-preview p { margin: 0 0 1em; }
+.mail-preview h1, .mail-preview h2, .mail-preview h3 { font-weight: 600; margin: 0.6em 0 0.3em; }
+.mail-preview h1 { font-size: 1.5em; }
+.mail-preview h2 { font-size: 1.3em; }
+.mail-preview h3 { font-size: 1.15em; }
+.mail-preview ul, .mail-preview ol { padding-left: 1.4em; margin: 0.35em 0; }
+.mail-preview ul { list-style: disc; }
+.mail-preview ol { list-style: decimal; }
+.mail-preview blockquote {
+  border-left: 3px solid #e5e7eb;
+  padding-left: 12px;
+  margin: 0.5em 0;
+  color: #6b7280;
+}
+.mail-preview pre {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  overflow-x: auto;
+}
+.mail-preview code { background: #f3f4f6; border-radius: 4px; padding: 1px 4px; font-size: 0.92em; }
+.mail-preview pre code { background: none; padding: 0; }
+.mail-preview table { border-collapse: collapse; margin: 0.5em 0; }
+.mail-preview th, .mail-preview td { border: 1px solid #d1d5db; padding: 4px 10px; }
+.mail-preview th { background: #f9fafb; font-weight: 600; }
+.mail-preview img { max-width: 100%; border-radius: 4px; }
+.mail-preview a { color: #4f46e5; text-decoration: underline; }
+
+/* MailWeft: deep jade ink, mint selection, warm paper. */
+@theme {
+  --color-indigo-50: #e9f6f0;
+  --color-indigo-100: #d2eee2;
+  --color-indigo-200: #a5dfc8;
+  --color-indigo-300: #76c9af;
+  --color-indigo-400: #3daa8f;
+  --color-indigo-500: #16876e;
+  --color-indigo-600: #0b6b58;
+  --color-indigo-700: #10584b;
+  --color-indigo-800: #114b42;
+  --color-indigo-900: #103e38;
+  --color-gray-50: #f6f8f6;
+  --color-gray-100: #eaf0ed;
+  --color-gray-200: #dbe4e0;
+  --color-gray-400: #74847f;
+  --color-gray-500: #5c706a;
+  --color-gray-800: #203731;
+}

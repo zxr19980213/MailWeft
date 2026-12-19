@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="MailWeft">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2=".86" y2="1"><stop stop-color="#137567"/><stop offset="1" stop-color="#073e38"/></linearGradient>
+ </defs>
+ <rect width="128" height="128" rx="31" fill="url(#bg)"/>
+ <g fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M23 88V39l41 33 41-33v49" stroke="#fffbed"/>
+  <path d="m23 65 26 25 30-28 26 25" stroke="#8ce5c4"/>
+  <path d="M62 70 87 50" stroke="#fffbed"/>
+  <path d="m23 39 30 24" stroke="#fffbed"/>
+ </g>
+ <circle cx="65" cy="36" r="7" fill="#ffbc65"/>
+</svg>

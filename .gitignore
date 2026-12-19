@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+build-test/
+
+# 打包中间产物（由 scripts/sync_frontend.sh 生成，不入库）
+backend/app/static/
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+
+# 运行与工具
+.ruff_cache/
+.DS_Store
+Thumbs.db
+
+# 个人数据与敏感文件（严禁入库/推送）
+personal-data/
+secrets.json
+*.db
+*.db-wal
+*.db-shm
+# 含第三方 OAuth 凭据值的方案文档（审核结论：凭据值永不入库）
+docs/内置公开OAuth凭证一键授权方案.md
+
+# 参考代码
+reference/
+
+# Local data, credentials and development files
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.log
+*.eml
+*.mbox
+*.pst
+*.olm
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+*.local
+.pytest_cache/
+.coverage
+.idea/
+.vscode/
+data/
+attachments/
+node_modules/
+backend/app/assets/mailweft-stub
