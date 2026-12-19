@@ -316,6 +316,12 @@ def poll_due_accounts() -> None:
     except Exception:  # noqa: BLE001
         logger.exception("ai_actions expiry scan crashed")
 
+    try:
+        from app.ai.memory import schedule
+        schedule()
+    except Exception:
+        logger.exception("memory scheduling failed")
+
     if _brief_enabled_and_due():
         # AI 摘要（§18.6）：start_daily_brief 内盖章+置运行标志防 60s tick 重复触发
         start_daily_brief("scheduler")

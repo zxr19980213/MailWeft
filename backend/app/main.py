@@ -51,6 +51,7 @@ from app.config import APP_NAME, APP_VERSION, DIST_DIR
 from app.core import batch_ops, idle_exit, jobs, pipeline, update_apply  # noqa: F401 — pipeline 导入即注册 jobs runner
 from app.db.database import cleanup_orphans, cleanup_retention, run_migrations
 from app.scheduler import MailScheduler
+from app.security import VaultError
 
 scheduler = MailScheduler()
 
@@ -180,6 +181,11 @@ def _is_local_host(hostname: str) -> bool:
     return (hostname or "").strip("[]").lower() in _LOCAL_HOSTNAMES
 
 
+@app.exception_handler(VaultError)
+async def vault_error(request: Request, exc: VaultError):
+    return JSONResponse({"detail": str(exc)}, status_code=503)
+
+
 @app.middleware("http")
 async def _local_source_guard(request: Request, call_next):
     if request.url.path.startswith("/api/ext/"):
@@ -193,7 +199,7 @@ async def _local_source_guard(request: Request, call_next):
     # ── 公网隧道管理面拦截（2026-09-15 安全审计 A1）─────────────────────────
     # CF-* 请求头只会经 Cloudflare 边缘注入（cloudflared 原样转发），而 cloudflared
     # 默认把转发请求的 Host 重写为 origin 地址、curl 类客户端不带 Origin——按文档开
-    # 公网隧道时下面两道本机校验双双失效，管理面明文回显端点等于公网裸奔。故管理面
+    # 公网隧道时下面两道本机校验可能失效。管理面
     # 拒绝一切携带 CF-* 头的请求。SSH 隧道无附加头、Tailscale serve 仅加
     # X-Forwarded-*，均不受影响；/api/ext/* 已在上方提前放行（持 Key 面向公网）。
     if any(name.startswith("cf-") for name in request.headers):
@@ -234,7 +240,9 @@ async def _local_source_guard(request: Request, call_next):
     #   发新版后普通刷新即可拿到新壳
     # - /assets/*（Vite 文件名含内容哈希，内容变=文件名变）→ 一年 immutable 强缓存
     ctype = response.headers.get("content-type", "")
-    if ctype.startswith("text/html"):
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    elif ctype.startswith("text/html"):
         response.headers["Cache-Control"] = "no-cache"
     elif request.url.path.startswith("/assets/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"

@@ -5,7 +5,7 @@
 
 使用个人或组织注册的 OAuth 应用。仓库不分发第三方客户端凭证。
 
-存储约定（secrets.json）：
+存储约定（本机凭据库）：
 - oauth_client:{provider} → JSON {client_id, client_secret?, redirect_path?}
   （用户自建；secret 可选：桌面型纯 PKCE 不需要，Web 型必填。redirect_path 为
   该客户端登记的回调路径，缺省 CALLBACK_PATH——登记为 loopback 根路径的

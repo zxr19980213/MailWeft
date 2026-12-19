@@ -55,3 +55,5 @@ data/
 attachments/
 node_modules/
 backend/app/assets/mailweft-stub
+
+keychain.id

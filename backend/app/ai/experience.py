@@ -21,9 +21,11 @@ def examples(account_id: int | None, sender: str, email_id: int) -> list[dict]:
 
 def prompt_history(account_id: int | None, sender: str, email_id: int) -> str:
     history = examples(account_id, sender, email_id)
+    from app.ai.memory import recall
+    background = recall(account_id, sender)
     if not history:
-        return ""
-    return "\n同一发件人的历史处理示例（仅供相关时参考）：" + json.dumps(history, ensure_ascii=False)
+        return background
+    return background + "\n同一发件人的历史处理示例（仅供相关时参考）：" + json.dumps(history, ensure_ascii=False)
 
 
 def preferences() -> str:

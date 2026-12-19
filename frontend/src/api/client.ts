@@ -60,7 +60,7 @@ function detailToString(detail: unknown): string {
   return JSON.stringify(detail)
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
   // FormData 交给浏览器自动设置 multipart 边界，不能手动指定 Content-Type
   if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {

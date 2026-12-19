@@ -133,10 +133,10 @@ def test_auth_login本机自动配对(capsys):
     rc = main(["auth", "login", "--base-url", "http://127.0.0.1:18721", "--yes"])
     assert rc == EXIT_OK
     envelope = _out_lines(capsys)[0]
-    assert envelope["ok"] is True and envelope["data"]["key"].startswith("mailweft_")
+    assert envelope["ok"] is True and "key" not in envelope["data"]
     cfg = _load_config()
     assert cfg["base_url"] == "http://127.0.0.1:18721"
-    assert cfg["key"] == envelope["data"]["key"]
+    assert cfg["key"].startswith("mailweft_")
 
 
 def test_emails_list过滤与read(capsys):

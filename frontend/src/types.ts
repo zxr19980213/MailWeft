@@ -3,8 +3,7 @@ export interface AIProfile {
   name: string
   base_url: string
   model: string
-  /** 已存密钥明文（本地单用户应用，回显供所见即所存；空串=未设置） */
-  api_key: string
+  has_api_key: boolean
   /** 上下文窗口 tokens（REDESIGN_PLAN §17.8）：缺省=1,000,000；本地小窗模型按实际值指定 */
   context_window?: number | null
 }
@@ -121,6 +120,7 @@ export interface UpdateApplyStartResp {
 }
 
 export interface AITestPayload {
+  profile_id?: string
   base_url?: string
   model?: string
   api_key?: string
@@ -139,8 +139,6 @@ export interface AITestResult {
 export interface Account {
   id: number
   email: string
-  /** 授权码明文回显（所见即所存，同 AI key；OAuth2 账号为空串） */
-  password: string
   provider_name: string
   imap_server: string
   imap_port: number
@@ -704,7 +702,7 @@ export type ApiScope = 'read' | 'write' | 'send' | 'agent'
 export interface ExtApiKey {
   id: number
   name: string
-  /** 明文回显（secrets.json 所见即所存）；已吊销的行不含此字段 */
+  /** 仅创建和重置时返回 */
   key?: string
   scopes: ApiScope[]
   daily_limit: number | null

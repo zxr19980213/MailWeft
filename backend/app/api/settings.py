@@ -180,6 +180,7 @@ def update_settings(payload: SettingsIn) -> dict:
 
 
 class AITestIn(BaseModel):
+    profile_id: str | None = None
     """字段省略时回退到激活档案的已存配置。"""
 
     base_url: str | None = None
@@ -190,12 +191,12 @@ class AITestIn(BaseModel):
 @router.post("/ai/test")
 def test_ai(payload: AITestIn) -> dict:
     try:
-        p_base_url, p_model, p_api_key = profiles.resolve_config()
+        p_base_url, p_model, p_api_key = profiles.resolve_config(payload.profile_id)
     except profiles.ProfileNotConfigured:
         p_base_url, p_model, p_api_key = "", "", None
     base_url = payload.base_url if payload.base_url is not None else p_base_url
     model = payload.model if payload.model is not None else p_model
-    api_key = payload.api_key if payload.api_key is not None else p_api_key
+    api_key = payload.api_key if payload.api_key is not None else (p_api_key if base_url == p_base_url else None)
     if not base_url or not model:
         return {
             "ok": False,

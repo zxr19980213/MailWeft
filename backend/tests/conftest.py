@@ -8,3 +8,7 @@ import os
 import tempfile
 
 os.environ.setdefault("MAILWEFT_DATA_DIR", tempfile.mkdtemp(prefix="mailweft-pytest-"))
+
+# Tests must never modify the login keychain.
+from app import security
+security._USE_KEYCHAIN = False

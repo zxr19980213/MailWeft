@@ -75,7 +75,6 @@ def _account_dict(row) -> dict[str, Any]:  # noqa: ANN001
     return {
         "id": row["id"],
         "email": row["email"],
-        "password": get_secret(f"account_pwd:{row['id']}") or "",  # 明文回显（所见即所存，同 AI key；仅本机 API，对外 ext 有独立窄 DTO）
         "provider_name": row["provider_name"],
         "imap_server": row["imap_server"],
         "imap_port": row["imap_port"],
@@ -175,9 +174,12 @@ def add_account(payload: AccountIn) -> dict:
         (cfg.email, preset_name or "自定义", cfg.imap_server, cfg.imap_port,
          cfg.smtp_server, cfg.smtp_port, color),
     )
-    conn.commit()
     account_id = int(cursor.lastrowid)
-    set_secret(f"account_pwd:{account_id}", payload.password)
+    try:
+        set_secret(f"account_pwd:{account_id}", payload.password)
+    except Exception:
+        conn.execute("DELETE FROM accounts WHERE id=?", (account_id,))
+        raise
 
     account = conn.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
     # 首屏同步转后台：接口立即返回，进度经账号 status/status_detail 轮询可见
@@ -256,25 +258,12 @@ def update_account(account_id: int, payload: AccountPatchIn) -> dict:
         )
         conn.commit()
 
-    if payload.password is not None:
-        if row["auth_type"] == "oauth2":
-            raise HTTPException(400, "OAuth2 授权账号无需密码，请在账号卡片点「重新授权」更新令牌")
-        cfg = imap_client.MailConfig(
-            email=row["email"], password=payload.password,
-            imap_server=row["imap_server"], imap_port=int(row["imap_port"]),
-        )
-        ok, detail = imap_client.test_connection(cfg)
-        if not ok:
-            raise HTTPException(400, detail)
-        set_secret(f"account_pwd:{account_id}", payload.password)
-        sync_engine._set_account_status(account_id, "ok")  # noqa: SLF001 — 模块内复用
-
     # 服务器配置编辑（仅授权码账号）：先试连再落库；服务器变更清空本地邮件重同步
     server_fields = {
         "imap_server": payload.imap_server, "imap_port": payload.imap_port,
         "smtp_server": payload.smtp_server, "smtp_port": payload.smtp_port,
     }
-    if any(v is not None for v in server_fields.values()):
+    if payload.password is not None or any(v is not None for v in server_fields.values()):
         if row["auth_type"] == "oauth2":
             raise HTTPException(400, "OAuth2 账号服务器随服务商预设，无需手动修改")
         new_vals = {
@@ -285,11 +274,15 @@ def update_account(account_id: int, payload: AccountPatchIn) -> dict:
         }
         if not new_vals["imap_server"]:
             raise HTTPException(400, "IMAP 服务器不能为空")
+        if not payload.password and any(new_vals[k] != row[k] for k in new_vals):
+            raise HTTPException(400, "更改服务器请重新输入授权码")
         pwd = payload.password or get_secret(f"account_pwd:{account_id}")
         cfg = imap_client.MailConfig(email=row["email"], password=pwd or "", **new_vals)
         ok, detail = imap_client.test_connection(cfg)
         if not ok:
             raise HTTPException(400, detail)
+        if payload.password:
+            set_secret(f"account_pwd:{account_id}", payload.password)
         server_changed = (
             new_vals["imap_server"] != row["imap_server"] or new_vals["imap_port"] != int(row["imap_port"])
         )

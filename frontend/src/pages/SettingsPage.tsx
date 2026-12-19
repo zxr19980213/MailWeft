@@ -1273,7 +1273,7 @@ function AccountConfigEditor({ account, onClose }: { account: Account; onClose: 
   const [imapPort, setImapPort] = useState(String(account.imap_port))
   const [smtpServer, setSmtpServer] = useState(account.smtp_server)
   const [smtpPort, setSmtpPort] = useState(String(account.smtp_port))
-  const [password, setPassword] = useState(account.password ?? '')
+  const [password, setPassword] = useState('')
   const [pwdVisible, setPwdVisible] = useState(false)
   const saveMutation = useMutation({
     mutationFn: () =>
@@ -1321,7 +1321,7 @@ function AccountConfigEditor({ account, onClose }: { account: Account; onClose: 
         </label>
       </div>
       <label className="mt-2 flex flex-col">
-        <span className="mb-1 block t-xs text-gray-500">授权码（所见即所存；换新码直接改这里）</span>
+        <span className="mb-1 block t-xs text-gray-500">重新输入授权码（已保存的凭据不会回显）</span>
         <div className="relative flex">
           <input className={`${field} pr-9`} type={pwdVisible ? 'text' : 'password'} value={password}
             autoComplete="new-password" spellCheck={false}
@@ -1485,7 +1485,7 @@ function ProfileFields(props: {
   onApiKey: (v: string) => void
   onContextWindow: (v: string) => void
 }) {
-  // API Key 默认遮蔽（保存/测试用的 state 不受影响，所见即所存），小眼睛一键显隐
+  // 这里只显示刚输入的密钥，已保存的密钥不会返回浏览器。
   const [keyVisible, setKeyVisible] = useState(false)
   return (
     <>
@@ -1587,15 +1587,16 @@ function ProfileCard({ profile, isActive }: { profile: AIProfile; isActive: bool
   const [name, setName] = useState(profile.name)
   const [baseUrl, setBaseUrl] = useState(profile.base_url)
   const [model, setModel] = useState(profile.model)
-  // 密钥明文回显（后端返回 api_key）：所见即所存，清空保存即清除
-  const [apiKey, setApiKey] = useState(profile.api_key)
+  const [apiKey, setApiKey] = useState('')
+  const [clearKey, setClearKey] = useState(false)
+  const newKey = clearKey ? '' : apiKey || undefined
   // 上下文窗口（§17.8）：空串=默认 1M；保存时 0=恢复默认
   const [contextWindow, setContextWindow] = useState(
     profile.context_window ? String(profile.context_window) : '',
   )
   // Base URL/API Key 变化后自动拉取模型列表
   const { models, error: modelsError, loading: modelsLoading } =
-    useModelFetcher(baseUrl, apiKey, profile.id)
+    useModelFetcher(baseUrl, apiKey, clearKey ? undefined : profile.id)
 
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ['ai-profiles'] })
 
@@ -1605,7 +1606,7 @@ function ProfileCard({ profile, isActive }: { profile: AIProfile; isActive: bool
         name,
         base_url: baseUrl,
         model,
-        api_key: apiKey, // 全量保存：与输入框一致（清空=清除）
+        api_key: newKey,
         context_window: contextWindow.trim() ? Number(contextWindow) : 0,
       }),
     onSuccess: ({ profile: saved }) => {
@@ -1613,7 +1614,8 @@ function ProfileCard({ profile, isActive }: { profile: AIProfile; isActive: bool
       setName(saved.name)
       setBaseUrl(saved.base_url)
       setModel(saved.model)
-      setApiKey(saved.api_key)
+      setApiKey('')
+      setClearKey(false)
       setContextWindow(saved.context_window ? String(saved.context_window) : '')
       invalidate()
     },
@@ -1675,9 +1677,13 @@ function ProfileCard({ profile, isActive }: { profile: AIProfile; isActive: bool
         onName={setName}
         onBaseUrl={setBaseUrl}
         onModel={setModel}
-        onApiKey={setApiKey}
+        onApiKey={v => { setApiKey(v); setClearKey(false) }}
         onContextWindow={setContextWindow}
       />
+      {profile.has_api_key && <label className="mt-2 flex items-center gap-2 t-sm text-gray-600">
+        <input type="checkbox" checked={clearKey} onChange={e => { setClearKey(e.target.checked); setApiKey('') }} />
+        清除已存密钥（默认留空保留，更换服务地址请重新输入密钥）
+      </label>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
@@ -1693,7 +1699,7 @@ function ProfileCard({ profile, isActive }: { profile: AIProfile; isActive: bool
             testMutation.mutate({
               base_url: baseUrl,
               model,
-              api_key: apiKey, // 全量直测：清空=按空密钥测，不回退已存密钥
+              api_key: newKey, profile_id: profile.id,
             })
           }
           disabled={testMutation.isPending}

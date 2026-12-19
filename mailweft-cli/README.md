@@ -12,4 +12,4 @@ mailweft-cli --help
 
 需要切换本机端口时，在配对时传入 `--base-url http://127.0.0.1:端口`，替换为实际端口。
 
-配置保存在 `~/.config/mailweft-cli/config.json`。支持 `MAILWEFT_BASE_URL` 和 `MAILWEFT_API_KEY`。不要提交配置或含信件内容的命令输出。用 `mailweft-cli auth logout` 清除本机配置，在 MailWeft 设置中撤销对应的 API Key。
+配置路径为 `~/.config/mailweft-cli/config.json`。macOS 将 API Key 放在登录钥匙串，首次读取旧配置时自动迁移，校验成功后才替换文件。其他系统使用限制权限的明文配置文件。支持 `MAILWEFT_BASE_URL` 和 `MAILWEFT_API_KEY`。不要提交配置或含信件内容的命令输出。用 `mailweft-cli auth logout` 清除本机配置，在 MailWeft 设置中撤销对应的 API Key。

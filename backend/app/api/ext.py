@@ -1,7 +1,7 @@
 """对外 API（v0.4 P7，REDESIGN_PLAN §7）：/api/ext/v1/*，供用户自己的脚本/自动化经
 本机进程或自建隧道调用。
 
-认证：X-Api-Key 请求头（sha256 哈希存 api_keys 表，明文存 secrets.json 所见即所存）；
+认证：X-Api-Key 请求头（sha256 哈希存 api_keys 表，仅签发时返回明文）；
 scope 分级 read / write / send / agent；限流 60 次/分钟（内存滑动窗），可选每 Key 每日
 上限；调用全量记 api_calls（30 天保留，/health 除外）。服务仍只绑定 127.0.0.1——
 外部设备走用户自建隧道（cloudflared/Tailscale/SSH，示例见 docs/对外API使用指南.md）。

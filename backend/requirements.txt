@@ -10,3 +10,5 @@ markdown>=3.6
 nh3>=0.2
 apscheduler>=3.10
 python-multipart>=0.0.9
+
+keyring>=25.7,<26; sys_platform == 'darwin'

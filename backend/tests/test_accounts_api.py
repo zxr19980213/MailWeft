@@ -57,7 +57,7 @@ def test_patch_server_requires_connection_and_wipes_on_change(monkeypatch):
 
     # 试连失败 → 400 且配置不变
     monkeypatch.setattr(accounts_api.imap_client, "test_connection", lambda cfg: (False, "连不上"))
-    resp = client.patch(f"/api/accounts/{aid}", json={"imap_server": "new.imap.test"})
+    resp = client.patch(f"/api/accounts/{aid}", json={"imap_server": "new.imap.test", "password": "fixture"})
     assert resp.status_code == 400
     assert database.get_conn().execute(
         "SELECT imap_server FROM accounts WHERE id = ?", (aid,)
@@ -70,7 +70,7 @@ def test_patch_server_requires_connection_and_wipes_on_change(monkeypatch):
     )
     resp = client.patch(
         f"/api/accounts/{aid}",
-        json={"imap_server": "new.imap.test", "imap_port": 993,
+        json={"imap_server": "new.imap.test", "imap_port": 993, "password": "fixture",
               "smtp_server": "new.smtp.test", "smtp_port": 465},
     )
     assert resp.status_code == 200
@@ -103,19 +103,18 @@ def test_patch_server_rejected_for_oauth2(monkeypatch):
     ).fetchone()["imap_server"] == "imap.gmail.com"
 
 
-def test_list_accounts_echoes_password_plaintext():
-    """授权码明文回显（所见即所存，用户 2026-09-12 要求，同 AI key 口径）：有码回码，无码空串。"""
+def test_accounts_never_echo_password():
     from app.security import get_secret, set_secret
 
     aid = _pwd_account()
     set_secret(f"account_pwd:{aid}", "smtp-auth-code-123")
     row = next(a for a in client.get("/api/accounts").json()["accounts"] if a["id"] == aid)
-    assert row["password"] == "smtp-auth-code-123"
+    assert "password" not in row
     assert get_secret(f"account_pwd:{aid}") == "smtp-auth-code-123"
 
     oauth_aid = _oauth_account()
     o_row = next(a for a in client.get("/api/accounts").json()["accounts"] if a["id"] == oauth_aid)
-    assert o_row["password"] == ""  # OAuth2 账号无授权码，不误显
+    assert "password" not in o_row  # OAuth2 账号无授权码，不误显
 
 
 def test_patch_color_updates_without_connection(monkeypatch):

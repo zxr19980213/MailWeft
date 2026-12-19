@@ -171,3 +171,25 @@ def test_incremental_sync_still_limited_to_new_uids(monkeypatch):
 
     assert result["new_count"] == 5
     assert _count(aid, "INBOX") == 15
+
+
+def test_memory_queue_only_incremental_arrivals(monkeypatch):
+    from app.ai import memory
+
+    monkeypatch.setattr(imap_client, "_parse_message", lambda msg, uid: _make_parsed(uid))
+    for initial in ([], list(range(1, 32))):
+        aid = _account()
+        mb = FakeMb({"INBOX": initial})
+        db = database.get_conn()
+        db.execute("INSERT INTO memory_policy(account_id,endpoint,model) VALUES (?, 'mock', 'fixture')", (aid,))
+        try:
+            sync._sync_folder(mb, aid, "INBOX")
+            if initial:
+                sync._backfill_folder_pass(mb, aid, "INBOX")
+            assert not memory.eligible(aid, 0, auto=True)
+            mb.store["INBOX"] = [*initial, 100]
+            fresh = sync._sync_folder(mb, aid, "INBOX")
+            assert memory.eligible(aid, 0, auto=True) == fresh["new_email_ids"]
+            assert len(fresh["new_email_ids"]) == 1
+        finally:
+            db.execute("DELETE FROM accounts WHERE id=?", (aid,))

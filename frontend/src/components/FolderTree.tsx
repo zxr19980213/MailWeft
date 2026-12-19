@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Archive, BarChart3, Ban, ChevronDown, ChevronRight, FilePenLine, FileText, Folder, FolderPlus,
+  Archive, BarChart3, Ban, BookOpen, ChevronDown, ChevronRight, FilePenLine, FileText, Folder, FolderPlus,
   Inbox, Mail, Pencil, RefreshCw, Send, Sparkles, Trash2,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
@@ -284,6 +284,9 @@ export default function FolderTree({
             <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-violet-500" />
           )}
         </button>
+        <button className={railBtnCls(false)} onClick={() => openPage('/memory')} title="邮件记忆" aria-label="邮件记忆">
+          <BookOpen className="h-4 w-4" />
+        </button>
         {aiEnabled && (
           <>
             <button
@@ -361,6 +364,10 @@ export default function FolderTree({
             {pendingDraftCount > 99 ? '99+' : pendingDraftCount}
           </span>
         )}
+      </button>
+      <button className={rowCls(false)} onClick={() => openPage('/memory')}>
+        <BookOpen className="h-3.5 w-3.5 shrink-0" />
+        <span>邮件记忆</span>
       </button>
       {/* v0.4 审核意见：AI 总管家/每日摘要从右上角按钮移入树（点开为页签，离开邮件基座时树隐藏） */}
       {aiEnabled && (

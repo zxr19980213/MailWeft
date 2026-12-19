@@ -7,7 +7,7 @@ import { docsUrl } from '../utils/links'
 import type { ApiScope, ExtApiKey } from '../types'
 
 // ── 设置页「API」分类（v0.4 P7，REDESIGN_PLAN §7.2）：
-// 密钥生成/重置/吊销（明文回显所见即所存）+ 调用日志。对外 API 默认关闭。
+// 密钥生成/重置/吊销（新密钥仅显示一次）+ 调用日志。对外 API 默认关闭。
 
 const SCOPE_META: { key: ApiScope; label: string; desc: string }[] = [
   { key: 'read', label: 'read', desc: '邮件/文件夹/通讯录/摘要 只读' },
@@ -43,6 +43,7 @@ export default function ExtApiSection() {
   const [form, setForm] = useState<{ name: string; scopes: ApiScope[]; daily_limit: string }>({
     name: '', scopes: ['read'], daily_limit: '',
   })
+  const [issued, setIssued] = useState<ExtApiKey | null>(null)
   const [revealed, setRevealed] = useState<number | null>(null)
   const [message, setMessage] = useState('')
 
@@ -67,7 +68,8 @@ export default function ExtApiSection() {
         scopes: form.scopes,
         daily_limit: form.daily_limit.trim() ? Number(form.daily_limit) : null,
       }),
-    onSuccess: () => {
+    onSuccess: ({key}) => {
+      setIssued(key)
       setCreating(false)
       setForm({ name: '', scopes: ['read'], daily_limit: '' })
       setMessage('')
@@ -77,7 +79,7 @@ export default function ExtApiSection() {
   })
   const resetMutation = useMutation({
     mutationFn: (id: number) => api.updateExtKey(id, { reset: true }),
-    onSuccess: invalidate,
+    onSuccess: ({key}) => { setIssued(key); invalidate() },
     onError: (err: Error) => setMessage(`重置失败：${err.message}`),
   })
   const revokeMutation = useMutation({
@@ -99,6 +101,9 @@ export default function ExtApiSection() {
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
       <h2 className="t-lg font-semibold">API</h2>
+      {issued && <div className="my-3 rounded-lg bg-amber-50 p-3 t-sm text-amber-800">仅本次显示新密钥，请在下方复制保存。
+        <button className="ml-3 underline" onClick={() => setIssued(null)}>已保存，隐藏</button>
+      </div>}
       <p className="mt-1 t-sm text-gray-400">
         供你自己的脚本、自动化（快捷指令/Raycast/n8n）或其他设备（经自建隧道）调用本机邮件能力。
         服务始终只监听 127.0.0.1；配置方法见 <DocsLink href={docsUrl('api/')}>对外 API 使用指南</DocsLink>。
@@ -230,14 +235,14 @@ export default function ExtApiSection() {
             {!listQuery.isLoading && keys.length === 0 && (
               <tr><td colSpan={6} className="px-3 py-6 text-center t-sm text-gray-300">还没有密钥——点「生成密钥」创建</td></tr>
             )}
-            {keys.map((k) => (
+            {keys.map(k => issued?.id === k.id && !k.revoked ? issued : k).map((k) => (
               <tr key={k.id} className={`border-t border-gray-50 ${k.revoked ? 'opacity-50' : ''}`}>
                 <td className="px-3 py-2 t-md">
                   {k.name || <span className="text-gray-300">未命名</span>}
                   {k.revoked && <span className="ml-1.5 rounded bg-gray-100 px-1 t-xs text-gray-400">已吊销</span>}
                 </td>
                 <td className="px-3 py-2">
-                  {k.revoked ? (
+                  {!k.revoked && !k.key ? <span className="t-xs text-gray-400">已隐藏</span> : k.revoked ? (
                     <span className="t-xs text-gray-300">—</span>
                   ) : (
                     <span className="inline-flex items-center gap-1">

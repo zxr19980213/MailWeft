@@ -1,9 +1,10 @@
-import { BarChart3, FilePenLine, Inbox, Menu, Pencil, Settings, Sparkles, SquarePen, X } from 'lucide-react'
+import { BarChart3, BookOpen, FilePenLine, Inbox, Menu, Pencil, Settings, Sparkles, SquarePen, X } from 'lucide-react'
 import { useEffect, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAIEnabled } from '../api/useAI'
 import { PageActiveProvider } from '../hooks/usePageActive'
 import { toggleTreeCollapsed, useTreeCollapsed } from '../hooks/useSidebar'
+import MemoryPage from '../pages/MemoryPage'
 import DigestPage from '../pages/DigestPage'
 import DraftsHubPage from '../pages/DraftsHubPage'
 import MailPage from '../pages/MailPage'
@@ -27,6 +28,7 @@ const iconBtnCls = (active: boolean) =>
  */
 const PAGE_TABS: Record<string, { label: string; icon: typeof Inbox }> = {
   '/drafts': { label: '草稿', icon: FilePenLine },
+  '/memory': { label: '邮件记忆', icon: BookOpen },
   '/digest': { label: '每日摘要', icon: BarChart3 },
   '/assistant': { label: 'AI 总管家', icon: Sparkles },
   '/settings': { label: '设置', icon: Settings },
@@ -362,6 +364,7 @@ function IconTab({
 const KEEP_ALIVE_PAGES: { path: string; el: ReactNode }[] = [
   { path: '/', el: <MailPage /> },
   { path: '/drafts', el: <DraftsHubPage /> },
+  { path: '/memory', el: <MemoryPage /> },
   { path: '/digest', el: <DigestPage /> },
   { path: '/assistant', el: <ManagerPage /> },
   { path: '/settings', el: <SettingsPage /> },

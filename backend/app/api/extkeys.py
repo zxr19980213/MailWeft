@@ -1,6 +1,5 @@
 """对外 API 密钥管理（v0.4 P7，REDESIGN_PLAN §7.2）：仅内部设置页使用
-（走常规本机来源校验）。明文存 secrets.json 所见即所存（与 AI key 同惯例），
-表内只留 sha256 哈希用于认证校验；吊销行保留供调用日志对账。
+只在创建和重置时返回一次密钥，表内只留 sha256 哈希用于认证校验；吊销行保留供调用日志对账。
 """
 from __future__ import annotations
 
@@ -13,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.api.ext import RATE_LIMIT_PER_MIN
 from app.db.database import get_conn, get_setting, set_setting
-from app.security import get_secret, set_secret
+from app.security import set_secret
 
 router = APIRouter(prefix="/api/extkeys", tags=["ext-api-keys"])
 
@@ -40,7 +39,7 @@ class EnabledIn(BaseModel):
     log_enabled: bool | None = None
 
 
-def _key_row_dict(row, with_plaintext: bool = True) -> dict:  # noqa: ANN001
+def _key_row_dict(row, issued: str | None = None) -> dict:  # noqa: ANN001
     d = {
         "id": row["id"],
         "name": row["name"],
@@ -50,9 +49,8 @@ def _key_row_dict(row, with_plaintext: bool = True) -> dict:  # noqa: ANN001
         "revoked": bool(row["revoked"]),
         "created_at": row["created_at"],
     }
-    if with_plaintext and not d["revoked"]:
-        # 所见即所存：明文随行回显（secrets.json），前端默认遮蔽、点击可见
-        d["key"] = get_secret(f"ext_api_key:{row['id']}") or ""
+    if issued:
+        d["key"] = issued
     return d
 
 
@@ -81,9 +79,8 @@ def create_key(payload: KeyCreateIn) -> dict:
          json.dumps(scopes), _norm_daily_limit(payload.daily_limit)),
     )
     conn.commit()
-    set_secret(f"ext_api_key:{cur.lastrowid}", plaintext)
     row = conn.execute("SELECT * FROM api_keys WHERE id = ?", (cur.lastrowid,)).fetchone()
-    return {"key": _key_row_dict(row)}
+    return {"key": _key_row_dict(row, plaintext)}
 
 
 @router.patch("/{key_id}")
@@ -114,9 +111,9 @@ def update_key(key_id: int, payload: KeyUpdateIn) -> dict:
         conn.execute(f"UPDATE api_keys SET {', '.join(sets)} WHERE id = ?", [*values, key_id])  # noqa: S608 — 白名单字段拼接
         conn.commit()
         if new_plaintext:
-            set_secret(f"ext_api_key:{key_id}", new_plaintext)
+            set_secret(f"ext_api_key:{key_id}", None)
     fresh = get_conn().execute("SELECT * FROM api_keys WHERE id = ?", (key_id,)).fetchone()
-    return {"key": _key_row_dict(fresh)}
+    return {"key": _key_row_dict(fresh, new_plaintext)}
 
 
 @router.delete("/{key_id}")

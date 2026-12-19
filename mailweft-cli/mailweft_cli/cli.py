@@ -15,6 +15,9 @@
 from __future__ import annotations
 
 import argparse
+import tempfile
+import uuid
+from getpass import getpass
 import json
 import os
 import re
@@ -120,20 +123,50 @@ def _config_path() -> Path:
                 or Path.home() / ".config" / "mailweft-cli") / "config.json"
 
 
+_USE_KEYCHAIN = sys.platform == "darwin"
+_SERVICE = "io.github.zxr19980213.mailweft.cli"
+
+
+def _vault():
+    from keyring.backends.macOS import Keyring
+    return Keyring()
+
+
 def _load_config() -> dict:
     try:
-        return json.loads(_config_path().read_text(encoding="utf-8"))
+        data = json.loads(_config_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+    if _USE_KEYCHAIN:
+        if data.get("key") and data.get("base_url"):
+            save_config(data["base_url"], data["key"])
+        elif data.get("keychain"):
+            data["key"] = _vault().get_password(_SERVICE, data["keychain"])
+    return data
 
 
 def save_config(base_url: str, key: str) -> Path:
     path = _config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.parent.chmod(0o700)
-    path.write_text(json.dumps({"base_url": base_url, "key": key}, ensure_ascii=False),
-                    encoding="utf-8")
-    path.chmod(0o600)
+    data = {"base_url": base_url}
+    old = None
+    if _USE_KEYCHAIN:
+        if path.exists():
+            old = json.loads(path.read_text()).get("keychain")
+        ident = uuid.uuid4().hex
+        vault = _vault()
+        vault.set_password(_SERVICE, ident, key)
+        if vault.get_password(_SERVICE, ident) != key:
+            raise CliError("钥匙串校验失败", code="invalid_key", exit_code=EXIT_AUTH)
+        data["keychain"] = ident
+    else:
+        data["key"] = key
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as f:
+        json.dump(data, f)
+    os.replace(f.name, path)
+    if old:
+        vault.delete_password(_SERVICE, old)
     return path
 
 
@@ -277,12 +310,12 @@ def cmd_auth_login(args) -> int:
             else:
                 raise
     else:
-        key = input(f"远程模式（{base_url}）：请在 MailWeft 设置-API 复制密钥后粘贴: ").strip()
+        key = getpass(f"远程模式（{base_url}）：请在 MailWeft 设置-API 复制密钥后粘贴: ").strip()
         if not key:
             raise CliError("未输入 Key", code="invalid_key", exit_code=EXIT_AUTH)
     save_config(base_url, key)
     _stderr(f"配置已保存：{_config_path()}")
-    _emit({"base_url": base_url, "key": key})  # 所见即所存（本机终端）
+    _emit({"base_url": base_url, "logged_in": True})
     return EXIT_OK
 
 
@@ -305,6 +338,10 @@ def cmd_auth_logout(_args) -> int:
     path = _config_path()
     removed = path.exists()
     if removed:
+        if _USE_KEYCHAIN and (ident := json.loads(path.read_text()).get("keychain")):
+            vault = _vault()
+            if vault.get_password(_SERVICE, ident):
+                vault.delete_password(_SERVICE, ident)
         path.unlink()
     _emit({"cleared": removed})
     return EXIT_OK

@@ -11,3 +11,9 @@ sys.path.insert(0, str(REPO_ROOT / "backend"))
 sys.path.insert(0, str(REPO_ROOT / "mailweft-cli"))
 
 os.environ.setdefault("MAILWEFT_DATA_DIR", tempfile.mkdtemp(prefix="mailweft-cli-pytest-"))
+
+# Tests must never modify the login keychain.
+from app import security
+security._USE_KEYCHAIN = False
+from mailweft_cli import cli
+cli._USE_KEYCHAIN = False

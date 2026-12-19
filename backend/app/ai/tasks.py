@@ -55,7 +55,8 @@ def _logged(task_type: str, summary: str, model: str = "",
         yield ok
     except Exception as exc:  # noqa: BLE001
         log_usage(task_type, model, usage.get("prompt_tokens", 0),
-                  usage.get("completion_tokens", 0), False, str(exc)[:200], account_id)
+                  usage.get("completion_tokens", 0), False,
+                  "模型请求或输出异常" if task_type in {"memory", "memory_qa"} else str(exc)[:200], account_id)
         raise
     log_usage(task_type, model, usage.get("prompt_tokens", 0),
               usage.get("completion_tokens", 0), True, final_summary, account_id)

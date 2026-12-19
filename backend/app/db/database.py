@@ -321,7 +321,7 @@ MIGRATIONS: list[tuple[int, str]] = [
         13,
         """
         -- Gmail / Outlook OAuth2（XOAUTH2）登录：auth_type 区分密码与 OAuth 账号，
-        -- oauth_provider 记录服务商（gmail/outlook）；令牌本体存 secrets.json（oauth_token:*）
+        -- oauth_provider 记录服务商（gmail/outlook）；令牌本体存本机凭据库（oauth_token:*）
         ALTER TABLE accounts ADD COLUMN auth_type TEXT NOT NULL DEFAULT 'password';
         ALTER TABLE accounts ADD COLUMN oauth_provider TEXT NOT NULL DEFAULT '';
         """,
@@ -424,7 +424,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (
         20,
         """
-        -- v0.4 P7 对外 API（REDESIGN_PLAN §7）：API Key（明文存 secrets.json 所见即所存，
+        -- v0.4 P7 对外 API（REDESIGN_PLAN §7）：API Key（仅签发时显示，
         -- 表内只留 sha256 哈希用于校验）+ 调用日志。scope JSON: ["read","write","send","agent"]。
         -- daily_limit NULL=不限；revoked=1 吊销（行保留供审计）。
         CREATE TABLE IF NOT EXISTS api_keys (
@@ -590,6 +590,46 @@ MIGRATIONS: list[tuple[int, str]] = [
           WHERE remember_handling = 1;
         """,
     ),
+    (
+        29,
+        """
+        CREATE TABLE memory_policy (
+            account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+            endpoint TEXT NOT NULL,
+            model TEXT NOT NULL,
+            enabled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE memory_scan (
+            email_id INTEGER PRIMARY KEY REFERENCES emails(id) ON DELETE CASCADE,
+            state TEXT NOT NULL CHECK(state IN ('queued','done','failed'))
+        );
+        CREATE TABLE mail_memory (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL CHECK(kind IN ('person','project','task','preference')),
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','confirmed','completed','deleted')),
+            due TEXT,
+            fingerprint TEXT NOT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(account_id, fingerprint)
+        );
+        CREATE INDEX memory_status ON mail_memory(account_id,state,kind,updated_at);
+        CREATE TABLE memory_evidence (
+            memory_id INTEGER NOT NULL REFERENCES mail_memory(id) ON DELETE CASCADE,
+            email_id INTEGER NOT NULL REFERENCES emails(id) ON DELETE CASCADE,
+            quote TEXT NOT NULL,
+            PRIMARY KEY(memory_id, email_id)
+        );
+        CREATE INDEX memory_source ON memory_evidence(email_id);
+        CREATE TRIGGER forget_orphan AFTER DELETE ON memory_evidence
+            WHEN NOT EXISTS(SELECT 1 FROM memory_evidence WHERE memory_id=OLD.memory_id)
+        BEGIN
+            DELETE FROM mail_memory WHERE id=OLD.memory_id AND state!='deleted';
+        END;
+        """,
+    ),
 ]
 
 
@@ -737,11 +777,11 @@ def cleanup_retention() -> None:
 
 # 账号域自增序列（删光全部账号后归零，下次添加从 1 起；部分删除不复用——
 # 通知 ref_id/审计/agent 会话引用旧 id，复用会错位指向新账号）。
-# contacts 等全局表保留行，不在归零之列；AUTOINCREMENT 取 max(seq,rowid)+1，
+# 保留 jobs 序列，避免后台任务误写账号重建后的新任务。contacts 等全局表保留行，不在归零之列；AUTOINCREMENT 取 max(seq,rowid)+1，
 # 对仍有行的表重置亦无害。
 _ACCOUNT_SCOPED_SEQUENCES = (
     "accounts", "emails", "attachments", "user_drafts", "user_draft_attachments",
-    "folders", "jobs", "ai_logs", "ai_actions", "chat_sessions", "chat_messages",
+    "folders", "ai_logs", "ai_actions", "chat_sessions", "chat_messages",
     "notifications", "agent_runs", "rule_observations", "drafts",
 )
 # 无 FK 的账号从属表（残留审计 2026-09-17：账号删除需显式清理）

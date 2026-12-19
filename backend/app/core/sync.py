@@ -532,7 +532,8 @@ def _sync_folder(mb, account_id: int, folder: str) -> dict:  # noqa: ANN001
     stored_uidv = int(state["uidvalidity"]) if state and state["uidvalidity"] else None
 
     uidvalidity = get_uidvalidity(mb, folder)
-    if uidvalidity is not None and stored_uidv is not None and uidvalidity != stored_uidv:
+    reset = uidvalidity is not None and stored_uidv is not None and uidvalidity != stored_uidv
+    if reset:
         # 服务器文件夹被重建：清空本地该文件夹数据（附件行随 FK 级联删除），重新增量起点
         stale_ids = [
             int(r["id"]) for r in conn.execute(
@@ -575,6 +576,10 @@ def _sync_folder(mb, account_id: int, folder: str) -> dict:  # noqa: ANN001
             new_count += 1
             latest_subject = latest_subject or parsed_msg.subject
             new_email_ids.append(email_id)
+        if folder == "INBOX" and state and not reset and new_email_ids:
+            # A previously empty inbox has no positive cursor yet.
+            from app.ai.memory import enqueue_new
+            enqueue_new(new_email_ids)
         backfill_uid = last_uid or None
         _save_sync_state(conn, account_id, folder, last_uid, uidvalidity or stored_uidv)
         _save_backfill_state(conn, account_id, folder, backfill_uid, done)
@@ -601,6 +606,9 @@ def _sync_folder(mb, account_id: int, folder: str) -> dict:  # noqa: ANN001
             last_uid = max(last_uid, parsed_msg.uid)
             new_count += 1
             latest_subject = latest_subject or parsed_msg.subject
+        if folder == "INBOX":
+            from app.ai.memory import enqueue_new
+            enqueue_new(chunk_ids)
         new_email_ids.extend(chunk_ids)
         # 块级断点：入库与断点同一事务提交，中断后从断点续传
         _save_sync_state(conn, account_id, folder, last_uid, uidvalidity or stored_uidv)

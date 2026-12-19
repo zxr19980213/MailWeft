@@ -1,8 +1,7 @@
 """AI 配置档案 CRUD 与模型列表代理。
 
 密钥语义：请求里 api_key 省略 = 保持不变；空字符串 = 清除；非空 = 覆盖。
-本地单用户应用（仅绑定 127.0.0.1，密钥本就存于本机 secrets.json），
-响应回显 api_key 明文供界面所见即所存——用户要求可见可核对。
+仅返回密钥是否已配置。
 """
 from __future__ import annotations
 
@@ -24,7 +23,7 @@ def _profile_dict(p: dict) -> dict:
         "name": p.get("name", ""),
         "base_url": p.get("base_url", ""),
         "model": p.get("model", ""),
-        "api_key": get_secret(profiles_mod.secret_key(p["id"])) or "",
+        "has_api_key": bool(get_secret(profiles_mod.secret_key(p["id"]))),
         "context_window": p.get("context_window") or None,
     }
 
@@ -93,10 +92,10 @@ def create_profile(payload: ProfileCreateIn) -> dict:
         "model": payload.model.strip(),
     }
     _apply_context_window(profile, payload.context_window)
-    profiles_list.append(profile)
-    profiles_mod.save_profiles(profiles_list)
     if payload.api_key:
         set_secret(profiles_mod.secret_key(profile["id"]), payload.api_key.strip())
+    profiles_list.append(profile)
+    profiles_mod.save_profiles(profiles_list)
     if profiles_mod.get_active_id() not in {p["id"] for p in profiles_list}:
         profiles_mod.set_active_id(profile["id"])  # 第一个档案自动成为激活
     return {"profile": _profile_dict(profile)}
@@ -105,18 +104,22 @@ def create_profile(payload: ProfileCreateIn) -> dict:
 @router.patch("/profiles/{profile_id}")
 def update_profile(profile_id: str, payload: ProfileUpdateIn) -> dict:
     profiles_list = profiles_mod.list_profiles()
-    profile = _get_profile_or_404(profile_id)
+    profile = next((p for p in profiles_list if p["id"] == profile_id), None)
+    if profile is None:
+        raise HTTPException(404, "AI 配置不存在")
     if payload.name is not None:
         profile["name"] = payload.name.strip() or profile.get("name") or "未命名"
     if payload.base_url is not None:
+        if payload.base_url.strip() != profile["base_url"] and payload.api_key is None and get_secret(profiles_mod.secret_key(profile_id)):
+            raise HTTPException(400, "更换模型地址需要重新输入或明确清除密钥")
         profile["base_url"] = payload.base_url.strip()
     if payload.model is not None:
         profile["model"] = payload.model.strip()
     _apply_context_window(profile, payload.context_window)
-    profiles_mod.save_profiles(profiles_list)
     if payload.api_key is not None:
         # set_secret 语义：空值即删除
         set_secret(profiles_mod.secret_key(profile_id), payload.api_key.strip() or None)
+    profiles_mod.save_profiles(profiles_list)
     return {"profile": _profile_dict(profile)}
 
 
@@ -153,14 +156,15 @@ def list_models(payload: ModelsIn) -> dict:
     """
     base_url = (payload.base_url or "").strip()
     api_key = (payload.api_key or "").strip() or None
-    if payload.profile_id and not base_url:
+    if payload.profile_id:
         profile = next(
             (p for p in profiles_mod.list_profiles() if p["id"] == payload.profile_id), None
         )
         if profile is None:
             return {"ok": False, "models": [], "error": "AI 配置不存在"}
-        base_url = (profile.get("base_url") or "").strip()
-        if api_key is None:
+        saved = (profile.get("base_url") or "").strip()
+        base_url = base_url or saved
+        if base_url == saved and payload.api_key is None:
             api_key = get_secret(profiles_mod.secret_key(profile["id"]))
     if not base_url:
         return {"ok": False, "models": [], "error": "请先填写 Base URL"}
