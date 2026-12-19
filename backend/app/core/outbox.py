@@ -171,7 +171,7 @@ def send_user_draft(draft_id: int) -> None:
     ]
 
     try:
-        mailbox.send_message(
+        sent = mailbox.send_message(
             handle, to=to_list, cc=cc_list, bcc=bcc_list,
             subject=row["subject"], text=text, html=html,
             attachment_paths=paths, in_reply_to=in_reply_to,
@@ -183,9 +183,9 @@ def send_user_draft(draft_id: int) -> None:
 
     conn = get_conn()
     conn.execute(
-        "UPDATE user_drafts SET status = 'sent', send_at = NULL, updated_at = datetime('now')"
+        "UPDATE user_drafts SET status = 'sent', sent_message_id = ?, send_at = NULL, updated_at = datetime('now')"
         " WHERE id = ?",
-        (draft_id,),
+        (str(sent.get("Message-ID") or "") if sent else "", draft_id),
     )
     # 回复原邮件补标已读（原 approve 语义，迁移后对所有回复草稿生效）
     if row["in_reply_to"]:

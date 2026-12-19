@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Archive, BarChart3, Ban, BookOpen, ChevronDown, ChevronRight, FilePenLine, FileText, Folder, FolderPlus,
+  Archive, BarChart3, Ban, BookOpen, Radar, ChevronDown, ChevronRight, FilePenLine, FileText, Folder, FolderPlus,
   Inbox, Mail, Pencil, RefreshCw, Send, Sparkles, Trash2,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
@@ -284,6 +284,9 @@ export default function FolderTree({
             <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-violet-500" />
           )}
         </button>
+        <button className={railBtnCls(false)} onClick={() => openPage('/radar')} title="跟进雷达" aria-label="跟进雷达">
+          <Radar className="h-4 w-4 text-indigo-600" />
+        </button>
         <button className={railBtnCls(false)} onClick={() => openPage('/memory')} title="邮件记忆" aria-label="邮件记忆">
           <BookOpen className="h-4 w-4" />
         </button>
@@ -351,6 +354,10 @@ export default function FolderTree({
       <button className={rowCls(isInboxActive(null))} onClick={() => onSelect({ type: 'inbox', accountId: null })}>
         <Inbox className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">聚合收件箱</span>
+      </button>
+      <button className={rowCls(false)} onClick={() => openPage('/radar')}>
+        <Radar className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+        <span>跟进雷达</span>
       </button>
       {/* v0.4 P3：待审草稿+草稿箱合并为「草稿」单一视图（AI 停用时手写稿仍可见）；v0.4.x 升级为页面页签，激活时树隐藏（同 AI 总管家） */}
       <button className={rowCls(false)} onClick={() => openPage('/drafts')}>

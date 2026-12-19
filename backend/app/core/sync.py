@@ -112,8 +112,8 @@ def _upsert_email(account_id: int, folder: str, parsed) -> int:
         "INSERT OR IGNORE INTO emails"
         " (account_id, folder, uid, message_id, subject, sender_name, sender_email,"
         "  recipients, cc, date, date_sort, snippet, body_text, body_html, remote_img_count,"
-        "  is_read, starred)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "  is_read, starred, reply_parent)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             account_id,
             folder,
@@ -133,6 +133,7 @@ def _upsert_email(account_id: int, folder: str, parsed) -> int:
             # 按服务器 FLAGS 初始化：别处（网页/手机）已读/星标过的新邮件不再误报未读
             1 if imap_client.SEEN_FLAG in parsed.flags else 0,
             1 if imap_client.FLAGGED_FLAG in parsed.flags else 0,
+            getattr(parsed, "reply_parent", ""),
         ),
     )
     if cur.rowcount == 0:  # 重复邮件（上次中断前已入库）：回查既有行

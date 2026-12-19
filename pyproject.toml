@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mailweft-app"
-version = "0.2.0"  # 版本唯一来源：config.py 运行时解析本文件（冻结包由 mailweft.spec 打入随包资源），无需改他处
+version = "0.3.0"  # 版本唯一来源：config.py 运行时解析本文件（冻结包由 mailweft.spec 打入随包资源），无需改他处
 description = "MailWeft · 信织，带有可控处理记忆的个人多邮箱助手"
 readme = "README.md"
 requires-python = ">=3.11"

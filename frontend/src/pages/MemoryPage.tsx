@@ -74,6 +74,7 @@ function Workspace({ id }: { id: number }) {
       if (variables.path.startsWith('/items/')) {
         change(null)
         show(null)
+        void client.invalidateQueries({ queryKey: ['radar'] })
         if (view.data?.items.length === 1 && filters.offset) filter({ ...filters, offset: filters.offset - 40 })
       }
       await client.invalidateQueries({ queryKey: ['memory', id] })

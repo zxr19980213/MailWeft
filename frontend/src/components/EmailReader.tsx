@@ -11,6 +11,7 @@ import { useShortcutsEnabled } from '../api/useSettings'
 import { formatDate } from '../utils/format'
 import { usePageActive } from '../hooks/usePageActive'
 import type { EmailAttachment, EmailDetail } from '../types'
+import { FollowButton } from './FollowButton'
 import Handling from './Handling'
 import AiPanel from './AiPanel'
 import AttachmentPreview, { previewKind } from './AttachmentPreview'
@@ -182,6 +183,7 @@ export default function EmailReader({
             <button className={btn} onClick={() => onCompose('replyAll')} disabled={actionBusy}>
               <CornerUpRight className="h-3 w-3" /> 回复全部
             </button>
+            <FollowButton key={detail.id} eid={detail.id} className={btn} />
             <button className={btn} onClick={() => onCompose('forward')} disabled={actionBusy}>
               <Forward className="h-3 w-3" /> 转发
             </button>

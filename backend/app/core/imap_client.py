@@ -70,6 +70,7 @@ class ParsedMessage:
     attachments: list[ParsedAttachment]
     # 服务器 FLAGS（\Seen/\Flagged 等）——新邮件入库按此初始化 is_read/starred
     flags: frozenset = frozenset()
+    reply_parent: str = ""
 
 
 def _is_netease(server: str) -> bool:
@@ -236,6 +237,15 @@ def iter_new_mail(mb: MailBox, folder: str, last_uid: int, chunk_size: int = 25)
         yield parsed
 
 
+def _direct_parent(headers) -> str:
+    """Accept only a single explicit In-Reply-To. Never guess from a subject."""
+    values = (headers or {}).get("in-reply-to") or []
+    if len(values) != 1:
+        return ""
+    value = str(values[0]).strip()
+    return value if len(value) <= 998 and re.fullmatch(r"<[^<>\s]+>", value) else ""
+
+
 def _parse_message(msg, uid: int) -> ParsedMessage:  # noqa: ANN001 — imap-tools MailMessage
     sender_name, sender_email = email.utils.parseaddr(msg.from_ or "")
     attachments = [
@@ -250,6 +260,7 @@ def _parse_message(msg, uid: int) -> ParsedMessage:  # noqa: ANN001 — imap-too
     return ParsedMessage(
         uid=uid,
         message_id=(msg.headers.get("message-id", [""])[0] if msg.headers else "") or "",
+        reply_parent=_direct_parent(msg.headers),
         subject=msg.subject or "",
         sender_name=sender_name or sender_email,
         sender_email=sender_email,

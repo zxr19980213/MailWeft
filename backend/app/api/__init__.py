@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.api import accounts, ai, chats, contacts, emails, ext, extkeys, folders, jobs, notifications, oauth, profiles, sender_lists, settings, system
-from app.api import compose_extras, digest, meta, user_drafts, memory
+from app.api import compose_extras, digest, meta, user_drafts, memory, radar
 
 api_router = APIRouter()
 api_router.include_router(system.router)
@@ -25,3 +25,4 @@ api_router.include_router(digest.router)
 api_router.include_router(ext.router)
 api_router.include_router(extkeys.router)
 api_router.include_router(memory.router)
+api_router.include_router(radar.router)

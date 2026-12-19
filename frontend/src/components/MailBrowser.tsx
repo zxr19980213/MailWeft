@@ -503,6 +503,9 @@ export default function MailBrowser({
           >
             前往设置添加账号
           </Link>
+          <Link to="/radar?demo=1" className="mt-3 block t-md text-indigo-700 hover:underline">
+            先用示例邮件体验跟进雷达 →
+          </Link>
         </div>
       </div>
     )

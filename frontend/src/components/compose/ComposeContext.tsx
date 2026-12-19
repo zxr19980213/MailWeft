@@ -363,6 +363,7 @@ export function ComposeProvider({ children }: { children: ReactNode }) {
   const finishSent = useCallback(
     (tabId: string) => {
       removeTab(tabId)
+      void queryClient.invalidateQueries({ queryKey: ['radar'] })
       void queryClient.invalidateQueries({ queryKey: ['emails'] })
       void queryClient.invalidateQueries({ queryKey: ['folders'] })
     },

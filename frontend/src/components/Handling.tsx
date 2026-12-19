@@ -19,7 +19,7 @@ export default function Handling({ mail }: { mail: EmailDetail }) {
   const save = useMutation({
     mutationFn: () => api.correctEmail(mail.id, { category, intent, needs_reply: reply, remember, note }),
     onSuccess: async () => {
-      await Promise.all(['email', 'emails', 'digest'].map(key => client.invalidateQueries({ queryKey: [key] })))
+      await Promise.all(['email', 'emails', 'digest', 'radar'].map(key => client.invalidateQueries({ queryKey: [key] })))
       setEditing(false)
     },
   })

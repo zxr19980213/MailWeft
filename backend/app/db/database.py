@@ -630,6 +630,31 @@ MIGRATIONS: list[tuple[int, str]] = [
         END;
         """,
     ),
+    (
+        30,
+        """
+        ALTER TABLE emails ADD COLUMN reply_parent TEXT NOT NULL DEFAULT '';
+        CREATE INDEX reply_by_parent ON emails(account_id,reply_parent,id) WHERE reply_parent!='';
+        CREATE INDEX pending_inbox ON emails(account_id,id) WHERE needs_reply=1 AND folder='INBOX';
+        ALTER TABLE user_drafts ADD COLUMN sent_message_id TEXT NOT NULL DEFAULT '';
+        CREATE INDEX draft_by_source ON user_drafts(in_reply_to,account_id,status);
+        CREATE TABLE followups (
+            email_id INTEGER UNIQUE REFERENCES emails(id) ON DELETE CASCADE,
+            memory_id INTEGER UNIQUE REFERENCES mail_memory(id) ON DELETE CASCADE,
+            mode TEXT NOT NULL CHECK(mode IN ('now','later','waiting','done')),
+            revisit TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            seen_id INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CHECK((email_id IS NULL) != (memory_id IS NULL))
+        );
+        CREATE TRIGGER reset_task_followup AFTER UPDATE OF state,kind ON mail_memory
+            WHEN NEW.kind!='task' OR NEW.state!=OLD.state
+        BEGIN
+            DELETE FROM followups WHERE memory_id=NEW.id;
+        END;
+        """,
+    ),
 ]
 
 

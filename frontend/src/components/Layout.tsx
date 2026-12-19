@@ -1,19 +1,36 @@
-import { BarChart3, BookOpen, FilePenLine, Inbox, Menu, Pencil, Settings, Sparkles, SquarePen, X } from 'lucide-react'
-import { useEffect, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react'
+import { BarChart3, BookOpen, Radar, FilePenLine, Inbox, Menu, Pencil, Settings, Sparkles, SquarePen, X } from 'lucide-react'
+import { Component, lazy, Suspense, useEffect, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAIEnabled } from '../api/useAI'
 import { PageActiveProvider } from '../hooks/usePageActive'
 import { toggleTreeCollapsed, useTreeCollapsed } from '../hooks/useSidebar'
-import MemoryPage from '../pages/MemoryPage'
-import DigestPage from '../pages/DigestPage'
-import DraftsHubPage from '../pages/DraftsHubPage'
 import MailPage from '../pages/MailPage'
-import ManagerPage from '../pages/ManagerPage'
-import SettingsPage from '../pages/SettingsPage'
 import { useCompose } from './compose/ComposeContext'
-import ComposeWorkbench from './compose/ComposeWorkbench'
 import NotificationBell from './NotificationBell'
 import UpdateReadyBar from './UpdateReadyBar'
+
+const RadarPage = lazy(() => import('../pages/RadarPage'))
+const MemoryPage = lazy(() => import('../pages/MemoryPage'))
+const DigestPage = lazy(() => import('../pages/DigestPage'))
+const DraftsHubPage = lazy(() => import('../pages/DraftsHubPage'))
+const ManagerPage = lazy(() => import('../pages/ManagerPage'))
+const SettingsPage = lazy(() => import('../pages/SettingsPage'))
+const ComposeWorkbench = lazy(() => import('./compose/ComposeWorkbench'))
+
+// A newly deployed build can retire a chunk while a previous tab is still open.
+// Keep the other tabs (including unsaved drafts) available instead of auto-reloading.
+class Panel extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (this.state.failed) return (
+      <div role="alert" className="m-5 rounded-xl bg-amber-50 p-5 t-md text-amber-900">
+        此页暂时无法打开。请先保存其他页签的草稿，再刷新浏览器重试。
+      </div>
+    )
+    return <Suspense fallback={<p role="status" className="p-6 t-md text-gray-500">正在打开…</p>}>{this.props.children}</Suspense>
+  }
+}
 
 /** 右侧图标按钮样式：激活=页面页签正在前台。 */
 const iconBtnCls = (active: boolean) =>
@@ -28,6 +45,7 @@ const iconBtnCls = (active: boolean) =>
  */
 const PAGE_TABS: Record<string, { label: string; icon: typeof Inbox }> = {
   '/drafts': { label: '草稿', icon: FilePenLine },
+  '/radar': { label: '跟进雷达', icon: Radar },
   '/memory': { label: '邮件记忆', icon: BookOpen },
   '/digest': { label: '每日摘要', icon: BarChart3 },
   '/assistant': { label: 'AI 总管家', icon: Sparkles },
@@ -364,6 +382,7 @@ function IconTab({
 const KEEP_ALIVE_PAGES: { path: string; el: ReactNode }[] = [
   { path: '/', el: <MailPage /> },
   { path: '/drafts', el: <DraftsHubPage /> },
+  { path: '/radar', el: <RadarPage /> },
   { path: '/memory', el: <MemoryPage /> },
   { path: '/digest', el: <DigestPage /> },
   { path: '/assistant', el: <ManagerPage /> },
@@ -409,14 +428,14 @@ export default function Layout() {
                 style={{ visibility: page.path === activePath && !composing ? 'visible' : 'hidden' }}
                 aria-hidden={page.path !== activePath}
               >
-                {mounted.has(page.path) ? page.el : null}
+                {mounted.has(page.path) ? <Panel>{page.el}</Panel> : null}
               </div>
             ))}
           </PageActiveProvider>
         </main>
         {composing && (
           <div className="absolute inset-0 z-20 min-h-0">
-            <ComposeWorkbench />
+            <Panel><ComposeWorkbench /></Panel>
           </div>
         )}
       </div>
